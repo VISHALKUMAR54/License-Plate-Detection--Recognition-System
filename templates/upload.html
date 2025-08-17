@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>L.P.N.R.S</title>
+    <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.10.2/css/all.css" rel="stylesheet">
+</head>
+<body>
+    <nav id="navbar">
+        <div class="logo">
+            <img src="static\logo.png" alt="logo" style="width: 80px; height: 80px;">
+        </div>
+        <div id="left-align">
+            <div id="nav-ribbon">
+                <ul class="menu">
+                    <li class="menu_list">
+                        <span class="front fas fa-home"></span>
+                        <a href="/" class="side">home</a>
+                    </li>
+                    <li class="menu_list">
+                        <span class="front fas fa-newspaper"></span>
+                        <a href="/upload_file" class="side">Upload</a>
+                    </li>
+                    <li class="menu_list">
+                        <span class="front fas fa-blog"></span>
+                        <a href="#" class="side">blog</a>
+                    </li>
+                    <li class="menu_list">
+                        <span class="front fas fa-info"></span>
+                        <a href="/" class="side">about</a>
+                    </li>
+                    <li class="menu_list">
+                        <span class="front fas fa-briefcase"></span>
+                        <a href="/search" class="side">Search</a>
+                    </li>
+                    <li class="menu_list">
+                        <span class="front fas fa-address-book"></span>
+                        <a href="#" class="side">contact</a>
+                    </li>
+                    <li class="menu_list">
+                        <span class="front fas fa-user"></span>
+                        <a href="#" class="side">Login</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    <div id="main_contents">
+        <div class="Container">
+            <h1 class="heading">License Plate Number Recognition Demo</h1>
+            <form method="post" enctype="multipart/form-data" class="upload">
+                <div class="Form-Group">
+                    <input type="file" name="file" class="upload_form" accept="image/*" required>
+                </div>
+                <button type="submit" id="Btn">Upload Image</button>
+            </form>
+            {% if original_image %}
+            <div class="uploaded_data">
+                <div class="uplod_img">
+                    <h2 class="data">Uploaded Image</h2>
+                    <img src="{{ url_for('static', filename='uploads/' + original_image) }}" alt="Uploaded Image" class="img" height="250px" width="300px" border-radius: 20px;>
+                </div>
+                <div class="rec_data">
+                    <h2 class="data">Processed Image</h2>
+                    <img src="{{ url_for('static', filename='uploads/processed_' + original_image) }}" alt="Processed Image" class="img" height="250px" width="300px" border-radius: 20px;>
+                </div>
+            </div>
+            {% if text %}
+            <div class="text">
+                <h2 class="data">Detected Text</h2>
+                <p class="Text">{{ text }}</p>
+            </div>
+            {% endif %}
+            {% endif %}
+        </div>
+    </div>
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.4/dist/umd/popper.min.js"></script>
+</body>
+</html>

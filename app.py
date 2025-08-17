@@ -3,12 +3,40 @@ import cv2
 import numpy as np
 import pytesseract
 import os
+import random
+import string
+from pymongo import MongoClient
+from datetime import datetime
 
 app = Flask(__name__)
 app.config['UPLOAD_FOLDER'] = 'static/uploads'
 
 # Set Tesseract OCR path
 pytesseract.pytesseract.tesseract_cmd = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
+
+# MongoDB Configuration
+client = MongoClient('localhost', 27017)  # Connect to MongoDB on localhost
+db = client['licence_plate_data']  # Database name
+collection = db['LPDR_data']  # Collection name
+
+
+def generate_pole_no():
+    """Generate a random alphanumeric value in the format A-Z1-25."""
+    letter = random.choice(string.ascii_uppercase)
+    number = random.randint(1, 25)
+    return f"{letter}{number}"
+
+
+def store_data_in_db(car_no, entered_time, pole_no, vehicle_pic):
+    """Store the license plate data in MongoDB."""
+    data = {
+        "car_no": car_no,
+        "entered_time": entered_time,
+        "pole_no": pole_no,
+        "vehicle_pic": vehicle_pic
+    }
+    collection.insert_one(data)
+
 
 def process_license_plate(image_path):
     try:
@@ -55,22 +83,34 @@ def process_license_plate(image_path):
             # Ensure the cropped image is saved correctly
             if cropped is not None:
                 cv2.imwrite(processed_image_path, (cropped * 255).astype(np.uint8))
-                print(f"Processed Image Saved: {processed_image_path}")  # Debugging print
 
             text = pytesseract.image_to_string((cropped * 255).astype(np.uint8),
                                                config='--psm 11 --oem 3 -c tessedit_char_whitelist=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789')
 
+            # Clean the OCR result to remove newline and extra spaces
+            text = text.strip()
+
+            # Store data in MongoDB
+            entered_time = datetime.now()  # Current time
+            pole_no = generate_pole_no()  # Generate pole number
+            vehicle_pic = image_path.replace("\\", "/").replace("static/","")
+            print(image_path)
+
+            store_data_in_db(text, entered_time, pole_no, vehicle_pic)
+
             return text, original_filename, processed_image_path
         else:
-            print("No license plate contour found.")  # Debugging print
             return "No license plate contour found.", None, None
     except Exception as e:
-        print(f"Error processing license plate: {e}")  # Debugging print
+        print(f"Error processing license plate: {e}")
         return "Error processing image.", None, None
 
+@app.route('/')
+def info():
+    return render_template('index.html')
 
-@app.route('/', methods=['GET', 'POST'])
-def index():
+@app.route('/upload_file', methods=['GET', 'POST'])
+def upload():
     if request.method == 'POST':
         if 'file' not in request.files:
             return redirect(request.url)
@@ -81,12 +121,20 @@ def index():
             filepath = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
             file.save(filepath)
             text, original_image, processed_image_path = process_license_plate(filepath)
-            print(f"Original Image Path: {original_image}")  # Debugging print
-            print(f"Processed Image Path: {processed_image_path}")  # Debugging print
-            return render_template('index.html', text=text, original_image=original_image, cropped_image=processed_image_path)
+            return render_template('upload.html', text=text, original_image=original_image, cropped_image=processed_image_path)
 
-    return render_template('index.html', text='', original_image='', cropped_image='')
+    return render_template('upload.html', text='', original_image='', cropped_image='')
 
+@app.route('/search', methods=['GET', 'POST'])
+def search():
+    if request.method == 'POST':
+        query = request.form.get('query')
+        result = collection.find_one({"car_no": query})
+        if result:
+            return render_template('search.html', result=result)
+        else:
+            return render_template('search.html', result=None, message="No matching record found.")
+    return render_template('search.html', result=None)
 
 
 if __name__ == '__main__':
